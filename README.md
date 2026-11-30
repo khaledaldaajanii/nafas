@@ -1,8 +1,17 @@
 # نَفَس · Nafas
 
-Neighbourhood respiratory early warning for Riyadh: a district-level risk map, a patient alert app (Arabic, English, Urdu) and an emergency-department readiness board.
+Neighbourhood respiratory early warning for Riyadh.
 
-**Demo prototype. All readings, patients and hospitals are simulated.** Not a medical device.
+| Path | What it is |
+| --- | --- |
+| `/` | Command centre for health clusters and hospitals: district risk map, emergency-department readiness board, AI models, and a live panel that sends alerts to patient phones |
+| `/app/` | Patient app (installable PWA, Arabic, English, Urdu) with real push notifications |
+| `/api/` | Small push server (Vercel functions): stores phone subscriptions by district and sends Web Push alerts |
 
-- Live site: https://khaledaldaajanii.github.io/nafas/ (GitHub Pages, `index.html`, no build step)
+**Prototype. All air readings, patients and hospitals are simulated.** Not a medical device.
+
+- Live: https://khaledaldaajanii.github.io/nafas/ (static copy; push alerts need the Vercel deployment)
+- Push storage: Upstash Redis (free tier) through the Vercel integration. VAPID keys are generated on the server on first use.
+- iPhone: web push works only after "Add to Home Screen" (iOS 16.4 or later).
 - District boundaries: National Address data via the open [Saudi-Arabia-Regions-Cities-and-Districts](https://github.com/homaily/Saudi-Arabia-Regions-Cities-and-Districts) dataset (GPL-2.0), simplified for display.
+- QR codes: [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase (MIT), in `vendor/`.

@@ -1,0 +1,10 @@
+{
+  "name": "nafas",
+  "private": true,
+  "description": "Nafas: climate-health respiratory early warning prototype for Riyadh",
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "@upstash/redis": "1.35.0",
+    "web-push": "3.6.7"
+  }
+}

@@ -465,6 +465,19 @@ tr:last-child td{border-bottom:0}
 .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 td.num,th.num{text-align:end;font-variant-numeric:tabular-nums;direction:ltr}
 .warnbox{background:var(--warn-soft);border-radius:12px;padding:10px 12px;font-size:13px;margin-top:12px}
+.livecard{margin-bottom:18px}
+.live-grid{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:640px){.live-grid{grid-template-columns:minmax(0,1fr)}}
+.qr{width:168px;height:168px;background:#fff;border-radius:14px;padding:8px;border:1px solid var(--line);display:grid;place-items:center}
+.qr svg,.qr img{width:100%;height:100%;display:block}
+.live-url{direction:ltr;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;background:var(--sunk);border-radius:10px;padding:8px 10px;overflow-wrap:anywhere;user-select:all}
+.live-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 0}
+.live-stats div{background:var(--sunk);border-radius:12px;padding:10px;text-align:center}
+.live-stats b{display:block;font-family:var(--f-display);font-size:22px;line-height:1.2}
+.live-stats span{font-size:12px;color:var(--muted)}
+.live-res{font-size:13px;margin:10px 0 0}
+.live-res.err{color:var(--bad)}
+.live-steps{margin:8px 0 0;padding-inline-start:18px;font-size:13px;color:var(--ink2);display:grid;gap:3px}
 </style>
 
 <div class="root" dir="rtl" lang="ar">
@@ -538,6 +551,7 @@ td.num,th.num{text-align:end;font-variant-numeric:tabular-nums;direction:ltr}
             <div><h1>تطبيق المريض</h1><p>التنبيه يوصل المريض بلغته قبل الذروة، مع خطة واضحة. ورده اليومي يرجع للطوارئ كإشارة مبكرة.</p></div>
             <div class="headtools"><button class="pill" data-drawer data-ic="sliders"><span class="scenTxt"></span></button></div>
           </div>
+          <div class="card livecard" id="liveBox" hidden aria-live="polite"></div>
           <div class="personas" id="personas" role="group" aria-label="اختر مريضًا (شخصيات افتراضية)"></div>
           <div class="pt-grid">
             <div class="stage" id="devices"></div>
@@ -623,6 +637,8 @@ td.num,th.num{text-align:end;font-variant-numeric:tabular-nums;direction:ltr}
 </div>
 </div>
 
+<script src="vendor/qrcode.js"></script>
+<script>window.NAFAS_API=(location.hostname.endsWith('vercel.app')?'':'');</script>
 <script>
 (function(){
 'use strict';
@@ -805,7 +821,7 @@ const sharing=pid=>state.share[pid]!==false;
 function userRep(id){let w=0,s=0;for(const k in state.answered){if(PER[k].d===id&&sharing(k)){const a=state.answered[k];if(a>=1)w++;if(a===2)s++}}return{w,s}}
 function signals(h){
   let ans=0,worse=0,sev=0,mine=0;
-  D.filter(d=>d.h===h).forEach(d=>{const sd=seeded(d),u=userRep(d.id);ans+=replied(d);worse+=sd+u.w;sev+=R(sd*0.15)+u.s;mine+=u.w});
+  D.filter(d=>d.h===h).forEach(d=>{const sd=seeded(d),u=userRep(d.id),lc=liveCheck(d.id);ans+=replied(d)+lc.n;worse+=sd+u.w+lc.w;sev+=R(sd*0.15)+u.s+lc.s;mine+=u.w+lc.w});
   const rate=ans?worse/ans:0;return{ans,worse,sev,mine,rate,boost:clamp((rate-0.05)*2,0,0.15)};
 }
 function forecast(h){
@@ -1365,7 +1381,7 @@ function keyOf(el){
 function render(){
   const key=keyOf(document.activeElement),ab=$('.app-body'),keep=ab?[state.person+state.screen,ab.scrollTop]:null;
   compute();renderShell();
-  if(state.view==='city'){renderCity();}else if(state.view==='patient')renderPatient();else if(state.view==='model')renderModel();else renderER();
+  if(state.view==='city'){renderCity();}else if(state.view==='patient'){renderPatient();renderLive()}else if(state.view==='model')renderModel();else renderER();
   if(keep){const nb=$('.app-body');if(nb&&keep[0]===state.person+state.screen)nb.scrollTop=keep[1]}
   if(key&&!state.drawer){const n=document.querySelector(key);if(n&&n!==document.activeElement){try{n.focus({preventScroll:true})}catch(_){}}}
 }
@@ -1442,10 +1458,78 @@ document.addEventListener('change',e=>{const el=e.target;if(el.id!=='labFile'||!
 window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VIEWS.includes(v)&&v!==state.view){state.view=v;window.scrollTo(0,0);render()}});
 setInterval(()=>{$$('.liveClock').forEach(e=>{e.textContent=`مباشر · ${clockAr(nowMin())}`})},30000);
 
+/* ---------- live push (real patient app) ---------- */
+const API_BASE=typeof window.NAFAS_API==='string'?window.NAFAS_API:null;
+const LIVE={on:false,stats:null,busy:false,res:'',err:false,t:0};
+const APP_URL=()=>{try{return new URL('app/',location.href).href}catch(_){return 'app/'}};
+function liveCheck(id){const c=LIVE.stats&&LIVE.stats.checkins;if(!c)return{n:0,w:0,s:0};const a=c[id+'|0']||0,b=c[id+'|1']||0,x=c[id+'|2']||0;return{n:a+b+x,w:b+x,s:x}}
+async function liveStats(){
+  if(API_BASE===null)return;
+  try{const r=await fetch(API_BASE+'/api/stats',{cache:'no-store'});if(!r.ok)throw new Error(String(r.status));LIVE.stats=await r.json();LIVE.on=true}
+  catch(_){LIVE.on=false}
+  LIVE.t=Date.now();render();
+}
+function liveMsgs(test){
+  const out={},s=LIVE.stats;if(!s)return out;
+  if(test){['ar','en','ur'].forEach(l=>{out['*|'+l]={title:{ar:'نَفَس: إشعار تجريبي',en:'Nafas: test alert',ur:'نفس: آزمائشی اطلاع'}[l],body:{ar:'التنبيهات تشتغل على جوالك.',en:'Alerts are working on your phone.',ur:'آپ کے فون پر الرٹس کام کر رہے ہیں۔'}[l]}});return out}
+  Object.keys(s.byKey||{}).forEach(k=>{
+    const [d,l]=k.split('|');if(!DM[d]||!TXT[l])return;
+    PER.__live={d};const A=alertFor('__live',l);delete PER.__live;
+    if(A.maxL>=1)out[k]={title:A.title,body:[A.why,A.key].filter(Boolean).join('\n')};
+  });
+  return out;
+}
+function liveReach(){const s=LIVE.stats,m=liveMsgs(false);let n=0;const ds=new Set();Object.keys(m).forEach(k=>{n+=(s.byKey[k]||0);ds.add(k.split('|')[0])});return{n,d:ds.size}}
+async function liveSend(mode){
+  if(LIVE.busy||API_BASE===null)return;LIVE.busy=true;LIVE.res='';LIVE.err=false;render();
+  const body=mode==='reset'?{resetCheckins:true,msgs:{}}:{state:{scen:state.scen,vals:state.vals},msgs:liveMsgs(mode==='test')};
+  try{
+    const r=await fetch(API_BASE+'/api/send',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+    const j=await r.json();if(!r.ok)throw new Error(j.error||String(r.status));
+    LIVE.res=mode==='reset'?'تم تصفير ردود المرضى.':`وصل الإشعار لـ ${N(j.sent)} جوال${j.failed?` · تعذّر ${j.failed}`:''}${j.removed?` · حُذف ${j.removed} اشتراك منتهي`:''}.`;
+  }catch(e){LIVE.res='تعذّر الإرسال: '+(e.message==='no_db'?'قاعدة البيانات غير متصلة.':'تحقق من الاتصال.');LIVE.err=true}
+  LIVE.busy=false;await liveStats();
+}
+function renderLive(){
+  const box=$('#liveBox');if(!box)return;
+  if(!LIVE.on){box.hidden=true;return}
+  box.hidden=false;
+  const s=LIVE.stats,url=APP_URL(),reach=liveReach(),nd=Object.keys(s.byD||{}).length;
+  let worse=0;Object.entries(s.checkins||{}).forEach(([k,v])=>{if(!k.endsWith('|0'))worse+=v});
+  let qr='';
+  if(typeof window.qrcode==='function'){try{const q=window.qrcode(0,'M');q.addData(url);q.make();qr=q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(_){qr=''}}
+  box.innerHTML=`<div class="card-h"><h2>التطبيق الحقيقي على جوالك</h2><span class="pill live">${I('bell')}<span>إشعارات مباشرة</span></span></div>
+  <div class="live-grid">
+    ${qr?`<div class="qr" role="img" aria-label="رمز QR لرابط تطبيق المريض">${qr}</div>`:''}
+    <div style="min-width:0">
+      <div class="live-url">${url}</div>
+      <ol class="live-steps"><li>امسح الرمز من الجوال وافتح الرابط.</li><li>ثبّته على الشاشة الرئيسية (الآيفون: مشاركة ← إضافة إلى الشاشة الرئيسية).</li><li>اختر حيّك وفعّل التنبيهات.</li></ol>
+      <div class="live-stats">
+        <div><b>${N(s.total||0)}</b><span>جوال مشترك</span></div>
+        <div><b>${N(nd)}</b><span>حي</span></div>
+        <div><b>${N(worse)}</b><span>ردّ «أسوأ» أو «صعب»</span></div>
+      </div>
+    </div>
+  </div>
+  <p class="note">بالسيناريو الحالي (${SNAME[state.scen]})، التنبيه يوصل ${N(reach.n)} جوال في ${N(reach.d)} حي بخطر متوسط أو أعلى خلال 72 ساعة.</p>
+  <div class="btnrow">
+    <button class="btn primary" data-livesend="alert" ${LIVE.busy||!reach.n?'disabled':''}>${I('bell')}<span>${LIVE.busy?'جارٍ الإرسال…':'أرسل التنبيه الآن'}</span></button>
+    <button class="btn" data-livesend="test" ${LIVE.busy||!s.total?'disabled':''}><span>إشعار تجريبي للكل</span></button>
+    <button class="btn" data-liverefresh>${I('refresh')}<span>تحديث</span></button>
+    <button class="btn" data-livesend="reset" ${LIVE.busy?'disabled':''}><span>تصفير الردود</span></button>
+  </div>
+  ${LIVE.res?`<p class="live-res${LIVE.err?' err':''}" role="status">${LIVE.res}</p>`:''}`;
+}
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-livesend],[data-liverefresh]');if(!el||el.disabled)return;
+  if(el.hasAttribute('data-livesend'))liveSend(el.dataset.livesend);else liveStats();
+});
+setInterval(()=>{if(API_BASE!==null&&document.visibilityState==='visible'&&(state.view==='patient'||state.view==='emergency'))liveStats()},15000);
+
 /* ---------- init ---------- */
 $$('[data-ic]').forEach(el=>el.insertAdjacentHTML('afterbegin',I(el.dataset.ic)));
 $$('.logo').forEach(el=>{el.innerHTML=LOGO});
-buildMap();initMapEvents();
+buildMap();initMapEvents();liveStats();
 const h0=location.hash.slice(1);if(VIEWS.includes(h0))state.view=h0;
 render();
 })();
