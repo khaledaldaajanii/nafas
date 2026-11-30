@@ -1518,6 +1518,7 @@ function renderLive(){
     <button class="btn" data-liverefresh>${I('refresh')}<span>تحديث</span></button>
     <button class="btn" data-livesend="reset" ${LIVE.busy?'disabled':''}><span>تصفير الردود</span></button>
   </div>
+  ${!s.total?'<p class="live-res">ما فيه جوال مشترك بعد، فأزرار الإرسال متوقفة. افتح الرابط من الجوال وفعّل التنبيهات، وبيظهر العدد هنا خلال ثوانٍ.</p>':''}
   ${LIVE.res?`<p class="live-res${LIVE.err?' err':''}" role="status">${LIVE.res}</p>`:''}`;
 }
 document.addEventListener('click',e=>{

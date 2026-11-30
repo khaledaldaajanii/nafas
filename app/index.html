@@ -944,22 +944,33 @@ async function checkPush(){
   try{const reg=await regP;const sub=reg&&await reg.pushManager.getSubscription();APP.push.on=!!sub&&Notification.permission==='granted'}catch(_){APP.push.on=false}
 }
 async function sendSub(sub){return post('/subscribe',{sub:sub.toJSON(),d:prof.d,lang:prof.lang,cond:prof.cond})}
+function diag(ev,x){try{fetch(API+'/diag',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({ev,ios:isIOS,sa:standalone(),push:canPush(),perm:('Notification' in window)?Notification.permission:'none',ua:navigator.userAgent.slice(0,160)},x||{})),keepalive:true}).catch(()=>{})}catch(_){}}
+const withTimeout=(p,ms,what)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout:'+what)),ms))]);
+async function getReg(){let reg=await regP;if(!reg)reg=await navigator.serviceWorker.register('sw.js',{scope:'./'});if(!reg.active)reg=await withTimeout(navigator.serviceWorker.ready,8000,'sw-ready');return reg}
 async function enablePush(){
   const P=APP.push,T=AT[state.lang];
-  if(!canPush()){P.msg=isIOS&&!standalone()?T.iosB:T.unsupported;P.err=true;render();return}
-  P.busy=true;P.msg='';P.err=false;render();
+  diag('enable-click');
+  if(!canPush()){P.msg=isIOS&&!standalone()?T.iosB:T.unsupported;P.err=true;render();diag('no-push-support');return}
+  let step='permission';
   try{
-    const perm=await Notification.requestPermission();
+    const permP=Notification.requestPermission();
+    P.busy=true;P.msg='';P.err=false;render();
+    const perm=await permP;
+    diag('permission',{result:perm});
     if(perm!=='granted'){P.msg=T.denied;P.err=true;return}
-    const reg=await regP||await navigator.serviceWorker.ready;
-    const {publicKey}=await api('/vapid');
+    step='service-worker';const reg=await getReg();
+    step='server-key';const {publicKey}=await withTimeout(api('/vapid'),15000,'vapid');
     const key=b64u(publicKey);
+    step='subscribe';
     let sub=await reg.pushManager.getSubscription();
     if(sub){const k=sub.options&&sub.options.applicationServerKey;if(k&&new Uint8Array(k).join()!==key.join()){await sub.unsubscribe();sub=null}}
-    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
-    await sendSub(sub);
-    P.on=true;P.msg='';
-  }catch(e){P.msg=T.netErr;P.err=true}
+    if(!sub)sub=await withTimeout(reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key}),20000,'subscribe');
+    step='save';await withTimeout(sendSub(sub),15000,'save');
+    P.on=true;P.msg='';diag('subscribed',{host:new URL(sub.endpoint).host});
+  }catch(e){
+    const m=(e&&(e.name+': '+e.message))||String(e);
+    P.msg=T.netErr+' ('+step+')';P.err=true;diag('error',{step,err:m.slice(0,200)});
+  }
   finally{P.busy=false;render()}
 }
 async function disablePush(){
@@ -1009,6 +1020,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('messag
 
 /* ---------- init ---------- */
 render();
+if(!APP.ob)diag('open');
 checkPush().then(()=>{if(!APP.ob)render()});
 pullState();
 })();
