@@ -820,19 +820,19 @@ const LS={get(k,d){try{const v=localStorage.getItem('nafas.'+k);return v?JSON.pa
 const COND={asthma:{ar:'ربو',en:'Asthma',ur:'دمہ'},copd:{ar:'انسداد رئوي مزمن COPD',en:'COPD',ur:'COPD'},child:{ar:'طفلي عنده ربو',en:'My child has asthma',ur:'میرے بچے کو دمہ ہے'}};
 const AT={
   ar:{tag:'تنبيه تنفسي مبكر لحيّك قبل الغبار والتلوث والحر',lang:'اللغة',name:'اسمك (اختياري)',dist:'حيّك',distPh:'ابحث عن حيّك… مثال: الملقا',distErr:'اختر الحي من القائمة',cond:'الحالة الصحية',start:'ابدأ',save:'حفظ',cancel:'إلغاء',hi:'أهلًا بك',
-    pushT:'فعّل التنبيهات',pushB:'يوصلك إنذار على جوالك قبل ما يرتفع الخطر في حيّك.',pushBtn:'تفعيل التنبيهات',pushOn:'التنبيهات مفعّلة',pushOnSub:'يوصلك إنذار قبل الذروة',pushOff:'التنبيهات متوقفة',off:'إيقاف',
+    pushT:'فعّل التنبيهات',pushB:'يوصلك إنذار على جوالك قبل ما يرتفع الخطر في حيّك.',pushBtn:'تفعيل التنبيهات',busy:'جارٍ التفعيل… قد يأخذ حتى 20 ثانية، خلّ التطبيق مفتوح',pushOn:'التنبيهات مفعّلة',pushOnSub:'يوصلك إنذار قبل الذروة',pushOff:'التنبيهات متوقفة',off:'إيقاف',
     iosT:'ثبّت نَفَس على الشاشة الرئيسية',iosB:'في الآيفون: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»، وافتح نَفَس من الشاشة الرئيسية عشان تقدر تفعّل التنبيهات.',
     install:'ثبّت التطبيق',denied:'الإشعارات مقفلة لنَفَس. فعّلها من إعدادات الجوال ثم ارجع هنا.',unsupported:'هذا المتصفح ما يدعم الإشعارات. جرّب Chrome على أندرويد أو Safari على الآيفون بعد التثبيت.',netErr:'ما قدرنا نوصل للسيرفر. جرّب مرة ثانية.',
     notif:'الإشعارات',test:'جرّب إشعار على هذا الجوال',testT:'نَفَس يشتغل',testB:'هذا شكل التنبيه اللي يوصلك قبل الذروة.',edit:'تعديل',distSet:'اخترته عند التسجيل',
     updated:'آخر تحديث للتوقع',never:'بانتظار أول تحديث من مركز القيادة',demo:'نسخة تجريبية ببيانات افتراضية. ليست جهازًا طبيًا ولا تغني عن الطبيب.',privacy:'ما نطلب رقم جوال ولا هوية. اشتراك الإشعارات مرتبط بالحي فقط.'},
   en:{tag:'Early breathing alerts for your district before dust, pollution and heat',lang:'Language',name:'Your name (optional)',dist:'Your district',distPh:'Search your district… e.g. Al Malqa',distErr:'Pick a district from the list',cond:'Condition',start:'Start',save:'Save',cancel:'Cancel',hi:'Welcome',
-    pushT:'Turn on alerts',pushB:'Get a warning on your phone before risk rises in your district.',pushBtn:'Turn on alerts',pushOn:'Alerts are on',pushOnSub:'You will be warned before the peak',pushOff:'Alerts are off',off:'Turn off',
+    pushT:'Turn on alerts',pushB:'Get a warning on your phone before risk rises in your district.',pushBtn:'Turn on alerts',busy:'Turning on… this can take up to 20 seconds, keep the app open',pushOn:'Alerts are on',pushOnSub:'You will be warned before the peak',pushOff:'Alerts are off',off:'Turn off',
     iosT:'Add Nafas to your Home Screen',iosB:'On iPhone: tap Share, then “Add to Home Screen”, and open Nafas from the Home Screen to turn on alerts.',
     install:'Install app',denied:'Notifications are blocked for Nafas. Allow them in your phone settings, then come back.',unsupported:'This browser does not support notifications. Use Chrome on Android, or Safari on iPhone after installing.',netErr:'Could not reach the server. Try again.',
     notif:'Notifications',test:'Send a test notification to this phone',testT:'Nafas is working',testB:'This is how an alert reaches you before the peak.',edit:'Edit',distSet:'Chosen at sign-up',
     updated:'Forecast updated',never:'Waiting for the first update from the command centre',demo:'Prototype with simulated data. Not a medical device and not a substitute for your doctor.',privacy:'No phone number or ID needed. Your alert subscription is linked to your district only.'},
   ur:{tag:'گرد، آلودگی اور گرمی سے پہلے آپ کے محلے کے لیے سانس کی ابتدائی اطلاع',lang:'زبان',name:'آپ کا نام (اختیاری)',dist:'آپ کا محلہ',distPh:'اپنا محلہ تلاش کریں…',distErr:'فہرست سے محلہ منتخب کریں',cond:'صحت کی حالت',start:'شروع کریں',save:'محفوظ کریں',cancel:'منسوخ',hi:'خوش آمدید',
-    pushT:'الرٹس آن کریں',pushB:'آپ کے محلے میں خطرہ بڑھنے سے پہلے فون پر اطلاع پائیں۔',pushBtn:'الرٹس آن کریں',pushOn:'الرٹس آن ہیں',pushOnSub:'خطرہ بڑھنے سے پہلے اطلاع ملے گی',pushOff:'الرٹس بند ہیں',off:'بند کریں',
+    pushT:'الرٹس آن کریں',pushB:'آپ کے محلے میں خطرہ بڑھنے سے پہلے فون پر اطلاع پائیں۔',pushBtn:'الرٹس آن کریں',busy:'آن ہو رہا ہے… 20 سیکنڈ تک لگ سکتے ہیں، ایپ کھلی رکھیں',pushOn:'الرٹس آن ہیں',pushOnSub:'خطرہ بڑھنے سے پہلے اطلاع ملے گی',pushOff:'الرٹس بند ہیں',off:'بند کریں',
     iosT:'نفس کو ہوم اسکرین پر شامل کریں',iosB:'آئی فون پر: شیئر کا بٹن دبائیں، پھر “Add to Home Screen”، اور الرٹس آن کرنے کے لیے نفس کو ہوم اسکرین سے کھولیں۔',
     install:'ایپ انسٹال کریں',denied:'نفس کے لیے اطلاعات بند ہیں۔ فون کی سیٹنگز سے اجازت دیں، پھر واپس آئیں۔',unsupported:'یہ براؤزر اطلاعات سپورٹ نہیں کرتا۔',netErr:'سرور سے رابطہ نہیں ہو سکا۔ دوبارہ کوشش کریں۔',
     notif:'اطلاعات',test:'اس فون پر آزمائشی اطلاع بھیجیں',testT:'نفس کام کر رہا ہے',testB:'خطرہ بڑھنے سے پہلے الرٹ ایسے آئے گا۔',edit:'تبدیل کریں',distSet:'رجسٹریشن کے وقت منتخب',
@@ -890,7 +890,7 @@ function pushCard(L){
   if(P.on)return '';
   if(isIOS&&!standalone())return `<div class="pushcard"><b>${T.iosT}</b><p>${T.iosB}</p></div>`;
   const inst=APP.installEvt?`<button class="btn" data-install>${T.install}</button>`:'';
-  return `<div class="pushcard"><b>${T.pushT}</b><p>${T.pushB}</p><div class="btnrow"><button class="btn primary" data-push ${P.busy?'disabled':''}>${I('bell')}<span>${T.pushBtn}</span></button>${inst}</div>${P.msg?`<p class="pmsg${P.err?' err':''}" role="status">${P.msg}</p>`:''}</div>`;
+  return `<div class="pushcard"><b>${T.pushT}</b><p>${T.pushB}</p><div class="btnrow"><button class="btn primary" data-push ${P.busy?'disabled':''}>${I('bell')}<span>${P.busy?T.busy.split('…')[0]+'…':T.pushBtn}</span></button>${inst}</div>${P.busy?`<p class="pmsg" role="status">${T.busy}</p>`:''}${P.msg?`<p class="pmsg${P.err?' err':''}" role="status">${P.msg}</p>`:''}</div>`;
 }
 function appSettings(L,T,A){
   const S=AT[L],P=APP.push,p=PER.me;
@@ -964,7 +964,7 @@ async function enablePush(){
     step='subscribe';
     let sub=await reg.pushManager.getSubscription();
     if(sub){const k=sub.options&&sub.options.applicationServerKey;if(k&&new Uint8Array(k).join()!==key.join()){await sub.unsubscribe();sub=null}}
-    if(!sub)sub=await withTimeout(reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key}),20000,'subscribe');
+    if(!sub)sub=await withTimeout(reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key}),40000,'subscribe');
     step='save';await withTimeout(sendSub(sub),15000,'save');
     P.on=true;P.msg='';diag('subscribed',{host:new URL(sub.endpoint).host});
   }catch(e){
