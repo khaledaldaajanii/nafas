@@ -10,7 +10,8 @@ Neighbourhood respiratory early warning for Riyadh.
 
 **Prototype. All air readings, patients and hospitals are simulated.** Not a medical device.
 
-- Live: https://khaledaldaajanii.github.io/nafas/ (static copy; push alerts need the Vercel deployment)
+- Live: https://nafas-sa.vercel.app (command centre) and https://nafas-sa.vercel.app/app/ (patient app)
+- Mirror: https://khaledaldaajanii.github.io/nafas/ (static; uses the Vercel API for push)
 - Push storage: Upstash Redis (free tier) through the Vercel integration. VAPID keys are generated on the server on first use.
 - iPhone: web push works only after "Add to Home Screen" (iOS 16.4 or later).
 - District boundaries: National Address data via the open [Saudi-Arabia-Regions-Cities-and-Districts](https://github.com/homaily/Saudi-Arabia-Regions-Cities-and-Districts) dataset (GPL-2.0), simplified for display.
