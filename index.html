@@ -478,6 +478,17 @@ td.num,th.num{text-align:end;font-variant-numeric:tabular-nums;direction:ltr}
 .live-res{font-size:13px;margin:10px 0 0}
 .live-res.err{color:var(--bad)}
 .live-steps{margin:8px 0 0;padding-inline-start:18px;font-size:13px;color:var(--ink2);display:grid;gap:3px}
+.simtag{display:inline-flex;align-items:center;font-size:11px;font-weight:700;letter-spacing:.02em;background:var(--warn-soft);color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 35%,transparent);border-radius:999px;padding:1px 8px;margin-inline-start:8px;vertical-align:middle;white-space:nowrap}
+.clcard{border:1.5px solid color-mix(in srgb,var(--bad) 45%,transparent);background:linear-gradient(180deg,var(--bad-soft),var(--surface) 70%)}
+.clcard h2{display:flex;align-items:center;gap:8px;color:var(--bad)}
+.clcard h2 .ic{width:20px;height:20px}
+.cl-big{display:grid;gap:2px;margin:2px 0 12px}
+.cl-big b{font-family:var(--f-display);font-size:24px;line-height:1.25}
+.cl-big span{font-size:16px;font-weight:600}
+.cl-big small{font-size:12.5px;color:var(--muted)}
+.cl-shift{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;background:var(--surface);border:1px dashed var(--line);border-radius:12px;padding:8px 10px;margin-bottom:10px}
+.cl-shift .ic{width:16px;height:16px;flex:none}
+.simrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--muted)}
 </style>
 
 <div class="root" dir="rtl" lang="ar">
@@ -782,7 +793,7 @@ const TOUR=[null,
 ];
 
 const fresh=()=>({scen:'storm',vals:clone(SCEN.storm),t:0,view:'city',layer:'idx',sel:BYN['العليا'],person:'p1',lang:'ar',screen:'home',hosp:'c',
-  done:{n:{},c:{},e:{},s:{}},answered:{},ansAt:{},plan:{},share:{},tour:0,drawer:false,playing:false});
+  done:{n:{},c:{},e:{},s:{}},sim:{},answered:{},ansAt:{},plan:{},share:{},tour:0,drawer:false,playing:false});
 let state=fresh();
 
 /* ---------- model ---------- */
@@ -819,10 +830,18 @@ const seeded=d=>R(d.pts*(0.01+0.12*Math.pow(RK[0][d.id].total/100,2)));
 const replied=d=>R(d.pts*0.45);
 const sharing=pid=>state.share[pid]!==false;
 function userRep(id){let w=0,s=0;for(const k in state.answered){if(PER[k].d===id&&sharing(k)){const a=state.answered[k];if(a>=1)w++;if(a===2)s++}}return{w,s}}
+const simRep=id=>(state.sim&&state.sim[id])||{n:0,w:0,s:0};
+function clusters(h){
+  return D.filter(d=>d.h===h).map(d=>{const sd=seeded(d),u=userRep(d.id),lc=liveCheck(d.id),sm=simRep(d.id);
+    return{d,w:sd+u.w+lc.w+sm.w,s:R(sd*0.15)+u.s+lc.s+sm.s,exp:Math.max(1,R(replied(d)*0.04)),app:u.w+lc.w,sim:sm.w}})
+    .filter(c=>c.w>=3&&c.w>=2*c.exp).sort((a,b)=>b.w/b.exp-a.w/a.exp);
+}
+function nextShift(){const m=nowMin(),S=[[420,'وردية الصباح'],[900,'وردية المساء'],[1380,'وردية الليل']];let x=S.find(z=>z[0]>m);const st=x?x[0]:S[0][0]+1440,nm=x?x[1]:S[0][1];const left=st-m;return{nm,clock:clockAr(st%1440),left:left>=60?`${Math.floor(left/60)} س ${left%60} د`:`${left} د`}}
+function demoDistrict(h){const p=DM[PER.p1.d];if(p&&p.h===h)return p;return D.filter(d=>d.h===h).sort((a,b)=>RK[0][b.id].total-RK[0][a.id].total)[0]}
 function signals(h){
   let ans=0,worse=0,sev=0,mine=0;
-  D.filter(d=>d.h===h).forEach(d=>{const sd=seeded(d),u=userRep(d.id),lc=liveCheck(d.id);ans+=replied(d)+lc.n;worse+=sd+u.w+lc.w;sev+=R(sd*0.15)+u.s+lc.s;mine+=u.w+lc.w});
-  const rate=ans?worse/ans:0;return{ans,worse,sev,mine,rate,boost:clamp((rate-0.05)*2,0,0.15)};
+  D.filter(d=>d.h===h).forEach(d=>{const sd=seeded(d),u=userRep(d.id),lc=liveCheck(d.id),sm=simRep(d.id);ans+=replied(d)+lc.n+sm.n;worse+=sd+u.w+lc.w+sm.w;sev+=R(sd*0.15)+u.s+lc.s+sm.s;mine+=u.w+lc.w});
+  const rate=ans?worse/ans:0,cl=clusters(h);return{ans,worse,sev,mine,rate,cl:cl.length,clName:cl.length?cl[0].d.ar:'',boost:clamp((rate-0.05)*2+0.04*cl.length,0,0.15)};
 }
 function forecast(h){
   const ds=D.filter(d=>d.h===h),P=ds.reduce((s,d)=>s+d.pts,0),sg=signals(h);
@@ -979,7 +998,7 @@ function renderCity(){
   let top=D[0];D.forEach(d=>{if(rk[d.id].total>rk[top.id].total)top=d});
   const avgs=RK.map(avgOf);let pi=0;avgs.forEach((v,i)=>{if(v>avgs[pi])pi=i});
   const nrP=cnt(RK[pi],2);
-  $('#cityAlert').innerHTML=(pi>0&&lvAvg(avgs[pi])>lvAvg(avgs[0]))?`<div class="alertbar" style="--c:${LV[lvAvg(avgs[pi])].c};--s:${LV[lvAvg(avgs[pi])].s}"><span class="a-ic">${I('alert')}</span><div class="a-t"><b>ذروة متوقعة ${DAYN[pi]}: ${nrP} حي بخطر مرتفع</b><span>متوسط المدينة يرتفع من ${R(avgs[0])} إلى ${R(avgs[pi])} · وصل تنبيه مبكر لـ ${N(D.filter(d=>RK[pi][d.id].lvl>=1).reduce((s,d)=>s+d.pts,0))} مريض</span></div><button class="btn" data-playto="${pi}">${I('play')}<span>شغّل التوقع</span></button></div>`:'';
+  $('#cityAlert').innerHTML=(pi>0&&lvAvg(avgs[pi])>lvAvg(avgs[0]))?`<div class="alertbar" style="--c:${LV[lvAvg(avgs[pi])].c};--s:${LV[lvAvg(avgs[pi])].s}"><span class="a-ic">${I('alert')}</span><div class="a-t"><b>ذروة متوقعة ${DAYN[pi]}: ${nrP} حي بخطر مرتفع<span class="simtag">سيناريو محاكاة</span></b><span>متوسط المدينة يرتفع من ${R(avgs[0])} إلى ${R(avgs[pi])} · وصل تنبيه مبكر لـ ${N(D.filter(d=>RK[pi][d.id].lvl>=1).reduce((s,d)=>s+d.pts,0))} مريض</span></div><button class="btn" data-playto="${pi}">${I('play')}<span>شغّل التوقع</span></button></div>`:'';
   $('#cityKpis').innerHTML=[
     {ic:'alert',c:'bad',v:nr,k:'أحياء بخطر مرتفع',d:t?`الآن: ${cnt(RK[0],2)}`:`من ${D.length} حي`},
     {ic:'wind',c:'warn',v:na,k:'أحياء بخطر متوسط',d:t?`الآن: ${cnt(RK[0],1)}`:`من ${D.length} حي`},
@@ -1093,21 +1112,31 @@ function renderER(){
   const feed=[];
   Object.keys(state.answered).forEach(pid=>{const q=PER[pid];if(DM[q.d].h===h&&sharing(pid))feed.push({m:state.ansAt[pid],d:DM[q.d].ar,a:state.answered[pid],me:true})});
   F.ds.slice().sort((a,b)=>seeded(b)-seeded(a)).slice(0,4).forEach((d,i)=>feed.push({m:nowMin()-[3,8,13,21][i],d:d.ar,a:i===0&&sg.sev>0?2:seeded(d)>0?1:0}));
+  F.ds.forEach(d=>{const sm=simRep(d.id);for(let i=0;i<Math.min(sm.w,4);i++)feed.push({m:nowMin()-[2,4,7,11][i],d:d.ar,a:i<sm.s?2:1,sim:true})});
   feed.sort((a,b)=>b.m-a.m);
   const fcol=['var(--ok)','var(--warn)','var(--bad)'];
-  const feedHtml=feed.slice(0,5).map(f=>`<li><i style="background:${fcol[f.a]}"></i><span>${f.d} · «${TXT.ar.btn[f.a]}»${f.me?'<span class="tag">من العرض</span>':''}</span><time>${ago(f.m)}</time></li>`).join('');
+  const feedHtml=feed.slice(0,5).map(f=>`<li><i style="background:${fcol[f.a]}"></i><span>${f.d} · «${TXT.ar.btn[f.a]}»${f.me?'<span class="tag">من العرض</span>':''}${f.sim?'<span class="tag">محاكاة</span>':''}</span><time>${ago(f.m)}</time></li>`).join('');
   const tNow=nowMin(),acts=[];
   acts.push({m:Math.max(0,Math.min(360,tNow-12)),ic:'chart',t:pk.lvl?`التنبؤ اليومي: ذروة ${DAYN[pk.t]} +${R(inc*100)}%`:'التنبؤ اليومي: لا ارتفاع متوقع',s:'نموذج نَفَس · كل الأحياء التابعة'});
   const al=F.ds.filter(d=>Math.max(...RK.map(m=>m[d.id].lvl))>=1).reduce((s,d)=>s+d.pts,0);
   if(al)acts.push({m:Math.max(0,Math.min(420,tNow-6)),ic:'bell',t:`أُرسل تنبيه لـ ${N(al)} مريض`,s:'العربية · English · اردو'});
   CHECK.forEach(c=>{const m=state.done[h][c.id];if(m!==undefined)acts.push({m,ic:'check',t:c.t,s:c.role})});
   Object.keys(state.answered).forEach(pid=>{const q=PER[pid];if(DM[q.d].h!==h||!sharing(pid))return;const a=state.answered[pid];acts.push({m:state.ansAt[pid],ic:'user',t:`ردّ «${TXT.ar.btn[a]}» من ${DM[q.d].ar}`,s:a===2?'وُجّه المريض للاتصال بـ 997':'من تطبيق المريض'})});
+  const CL=clusters(h),c0=CL[0],SH=nextShift(),DD=demoDistrict(h),simOn=!!(DD&&state.sim[DD.id]);
+  if(c0)acts.push({m:Math.max(0,tNow-1),ic:'alert',t:`رصد تجمّع بلاغات في ${c0.d.ar}`,s:`${c0.w} ردود «أسوأ» · المعتاد ${c0.exp}`});
   acts.sort((a,b)=>b.m-a.m);
+  const clItem=(id,t,role)=>{const m=state.done[h][id],on=m!==undefined;return `<li><button role="checkbox" aria-checked="${on}" data-chk="${id}"><span class="box">${I('check')}</span><span class="t">${t}<span class="role">${role}</span></span><span class="when">${on?clockAr(m):'قبل '+SH.clock}</span></button></li>`};
+  const clusterCard=c0?`<div class="card clcard"><div class="card-h"><h2>${I('alert')}<span>تجمّع بلاغات في حي واحد</span></h2>${c0.sim?'<span class="simtag">محاكاة</span>':''}</div>
+    <div class="cl-big"><b>${c0.d.ar}</b><span>${c0.w} مرضى ردّوا «أسوأ من العادة» اليوم</span><small>المعتاد ${c0.exp} · ${R(c0.w/c0.exp)}× المعتاد${c0.s?` · ${c0.s} «صعب جدًا» وُجّهوا لـ 997`:''}${c0.app?` · ${c0.app} من تطبيق المريض`:''}</small></div>
+    <div class="cl-shift">${I('clock')}<span>قبل ${SH.nm} (${SH.clock}) · باقي ${SH.left}</span></div>
+    <ul class="chk">${clItem('rt',`تأكد من تغطية أخصائيي العلاج التنفسي لـ${SH.nm}`,'العلاج التنفسي')}${clItem('stock','جهّز أجهزة البخار والسالبيوتامول والأكسجين','الصيدلية والإمداد')}${clItem('oncall','بلّغ الطبيب المناوب بالتجمّع في '+c0.d.ar,'قيادة الطوارئ')}</ul>
+    <p class="note">التجمّع = 3 ردود «أسوأ» أو أكثر من نفس الحي، وضعف المعتاد على الأقل. رفع توقع زيارات اليوم ${R(F.sg.boost*100)}%.</p></div>`:'';
+  const simBtn=DD?`<div class="simrow"><button class="btn" data-simclu="${DD.id}">${I(simOn?'refresh':'user')}<span>${simOn?'إلغاء المحاكاة':`محاكاة: بلاغات من ${DD.ar}`}</span></button><span>${simOn?'6 ردود «أسوأ» محاكاة من نفس الحي':'لعرض ما يراه الفريق لما تتكرر البلاغات من حي واحد'}</span></div>`:'';
   $('#erBox').innerHTML=`
   <div class="hosptabs" role="group" aria-label="المستشفى (افتراضي)">${tabs}</div>
   <div class="banner" style="--c:${LV[pk.lvl].c};--s:${LV[pk.lvl].s}">
     <span class="b-ic">${I(pk.lvl?'alert':'shield')}</span>
-    <div class="b-txt"><div class="eyebrow">${H[h].ar} · توقع 72 ساعة</div><div class="b-big">${big}</div><div class="b-sub">${sub}</div></div>
+    <div class="b-txt"><div class="eyebrow">${H[h].ar} · توقع 72 ساعة<span class="simtag">سيناريو محاكاة</span></div><div class="b-big">${big}</div><div class="b-sub">${sub}</div></div>
     ${pk.lvl?`<div class="b-ready">${gauge(r*100,'var(--ok)',62)}<div><b>الجاهزية</b>${rd.done} من ${rd.req.length} مهام</div></div>`:''}
   </div>
   <div class="er-cols">
@@ -1120,6 +1149,7 @@ function renderER(){
         <div class="tbl-wrap"><table><thead><tr><th>الحي</th><th>المؤشر</th><th>مرضى مسجّلين</th><th>التنبيه</th></tr></thead><tbody>${rows}</tbody></table></div>${sorted.length>8?`<p class="note">+ ${sorted.length-8} حي آخر في نطاق المستشفى. اضغط أي حي يفتح على الخريطة.</p>`:''}</div>
     </div>
     <div class="col">
+      ${clusterCard}
       <div class="card"><div class="card-h"><h2>قائمة الجاهزية</h2></div>
         <div class="ready-h">${gauge(r*100,'var(--ok)',64)}<div><b>${rd.req.length?`${rd.done} من ${rd.req.length} مهام مطلوبة`:'لا يلزم إجراء إضافي'}</b><span>${pk.lvl===2?'مستوى مرتفع: كل المهام مطلوبة':pk.lvl===1?'مستوى متوسط: 3 مهام مطلوبة':'الوضع المعتاد'}</span></div></div>
         <ul class="chk">${chk}</ul></div>
@@ -1127,8 +1157,8 @@ function renderER(){
         <div class="sigs">${kt('user','ردّوا',N(sg.ans),'من المسجّلين')}${kt('wind','أسوأ من العادة',R(sg.rate*100)+'%','المعتاد 4%')}${kt('alert','صعب جدًا',sg.sev,'وُجّهوا لـ 997')}</div>
         <div class="resp"><i style="width:${pn.toFixed(1)}%;background:var(--ok)"></i><i style="width:${pw.toFixed(1)}%;background:var(--warn)"></i><i style="width:${ps.toFixed(1)}%;background:var(--bad)"></i></div>
         <div class="resp-leg"><span><i style="background:var(--ok)"></i>طبيعي ${normal}</span><span><i style="background:var(--warn)"></i>أسوأ ${sg.worse-sg.sev}</span><span><i style="background:var(--bad)"></i>صعب جدًا ${sg.sev}</span></div>
-        <p class="note">${sg.boost>0?`الردود أعلى من المعتاد، فرفعت توقع اليوم ${R(sg.boost*100)}% وبكرة ${R(sg.boost*50)}%.`:'الردود ضمن المعتاد، بدون تعديل على التوقع.'}</p>
-        <ul class="feed">${feedHtml}</ul></div>
+        <p class="note">${sg.boost>0?`${sg.cl?`رُصد تجمّع بلاغات في ${sg.clName}`:'الردود أعلى من المعتاد'}، فرفعت توقع اليوم ${R(sg.boost*100)}% وبكرة ${R(sg.boost*50)}%.`:'الردود ضمن المعتاد، بدون تعديل على التوقع.'}</p>
+        <ul class="feed">${feedHtml}</ul>${simBtn}</div>
       <div class="card"><div class="card-h"><h2>سجل اليوم</h2></div>
         <ul class="acts">${acts.map(a=>`<li><span class="a-ic">${I(a.ic)}</span><div>${a.t}<small>${a.s}</small></div><time>${clockAr(a.m)}</time></li>`).join('')}</ul></div>
     </div>
@@ -1412,7 +1442,7 @@ function startTour(n){
 }
 
 document.addEventListener('click',e=>{
-  const el=e.target.closest('[data-view],[data-t],[data-d],[data-dgo],[data-goer],[data-ans],[data-lang],[data-tour],[data-tournext],[data-tourprev],[data-tourclose],[data-chk],[data-hosp],[data-person],[data-screen],[data-plan],[data-share],[data-layer],[data-scen],[data-drawer],[data-close],[data-play],[data-playto],[data-reset],[data-zoom],[data-lab],[data-labtab]');
+  const el=e.target.closest('[data-view],[data-t],[data-d],[data-dgo],[data-goer],[data-ans],[data-lang],[data-tour],[data-tournext],[data-tourprev],[data-tourclose],[data-chk],[data-simclu],[data-hosp],[data-person],[data-screen],[data-plan],[data-share],[data-layer],[data-scen],[data-drawer],[data-close],[data-play],[data-playto],[data-reset],[data-zoom],[data-lab],[data-labtab]');
   if(!el)return;
   const ds=el.dataset;
   if('view' in ds)go(ds.view);
@@ -1426,6 +1456,7 @@ document.addEventListener('click',e=>{
   else if('goer' in ds){state.hosp=ds.goer;go('emergency')}
   else if('ans' in ds){const a=+ds.ans;if(state.answered[state.person]===a){delete state.answered[state.person];delete state.ansAt[state.person]}else{state.answered[state.person]=a;state.ansAt[state.person]=nowMin()}}
   else if('lang' in ds){state.lang=ds.lang}
+  else if('simclu' in ds){const id=ds.simclu;if(state.sim[id])delete state.sim[id];else state.sim[id]={n:9,w:6,s:1}}
   else if('chk' in ds){const o=state.done[state.hosp];if(o[ds.chk]!==undefined)delete o[ds.chk];else o[ds.chk]=nowMin()}
   else if('hosp' in ds){state.hosp=ds.hosp}
   else if('person' in ds){state.person=ds.person;state.lang=PER[ds.person].lang;state.screen='home'}

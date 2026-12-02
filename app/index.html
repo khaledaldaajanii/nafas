@@ -482,6 +482,17 @@ td.num,th.num{text-align:end;font-variant-numeric:tabular-nums;direction:ltr}
 .live-res{font-size:13px;margin:10px 0 0}
 .live-res.err{color:var(--bad)}
 .live-steps{margin:8px 0 0;padding-inline-start:18px;font-size:13px;color:var(--ink2);display:grid;gap:3px}
+.simtag{display:inline-flex;align-items:center;font-size:11px;font-weight:700;letter-spacing:.02em;background:var(--warn-soft);color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 35%,transparent);border-radius:999px;padding:1px 8px;margin-inline-start:8px;vertical-align:middle;white-space:nowrap}
+.clcard{border:1.5px solid color-mix(in srgb,var(--bad) 45%,transparent);background:linear-gradient(180deg,var(--bad-soft),var(--surface) 70%)}
+.clcard h2{display:flex;align-items:center;gap:8px;color:var(--bad)}
+.clcard h2 .ic{width:20px;height:20px}
+.cl-big{display:grid;gap:2px;margin:2px 0 12px}
+.cl-big b{font-family:var(--f-display);font-size:24px;line-height:1.25}
+.cl-big span{font-size:16px;font-weight:600}
+.cl-big small{font-size:12.5px;color:var(--muted)}
+.cl-shift{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;background:var(--surface);border:1px dashed var(--line);border-radius:12px;padding:8px 10px;margin-bottom:10px}
+.cl-shift .ic{width:16px;height:16px;flex:none}
+.simrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--muted)}
 
 /* ---------- standalone patient app ---------- */
 html,body{margin:0;min-height:100%}
@@ -675,7 +686,7 @@ const TOUR=[null,
 ];
 
 const fresh=()=>({scen:'storm',vals:clone(SCEN.storm),t:0,view:'city',layer:'idx',sel:BYN['العليا'],person:'p1',lang:'ar',screen:'home',hosp:'c',
-  done:{n:{},c:{},e:{},s:{}},answered:{},ansAt:{},plan:{},share:{},tour:0,drawer:false,playing:false});
+  done:{n:{},c:{},e:{},s:{}},sim:{},answered:{},ansAt:{},plan:{},share:{},tour:0,drawer:false,playing:false});
 let state=fresh();
 
 /* ---------- model ---------- */
@@ -712,10 +723,18 @@ const seeded=d=>R(d.pts*(0.01+0.12*Math.pow(RK[0][d.id].total/100,2)));
 const replied=d=>R(d.pts*0.45);
 const sharing=pid=>state.share[pid]!==false;
 function userRep(id){let w=0,s=0;for(const k in state.answered){if(PER[k].d===id&&sharing(k)){const a=state.answered[k];if(a>=1)w++;if(a===2)s++}}return{w,s}}
+const simRep=id=>(state.sim&&state.sim[id])||{n:0,w:0,s:0};
+function clusters(h){
+  return D.filter(d=>d.h===h).map(d=>{const sd=seeded(d),u=userRep(d.id),lc=liveCheck(d.id),sm=simRep(d.id);
+    return{d,w:sd+u.w+lc.w+sm.w,s:R(sd*0.15)+u.s+lc.s+sm.s,exp:Math.max(1,R(replied(d)*0.04)),app:u.w+lc.w,sim:sm.w}})
+    .filter(c=>c.w>=3&&c.w>=2*c.exp).sort((a,b)=>b.w/b.exp-a.w/a.exp);
+}
+function nextShift(){const m=nowMin(),S=[[420,'وردية الصباح'],[900,'وردية المساء'],[1380,'وردية الليل']];let x=S.find(z=>z[0]>m);const st=x?x[0]:S[0][0]+1440,nm=x?x[1]:S[0][1];const left=st-m;return{nm,clock:clockAr(st%1440),left:left>=60?`${Math.floor(left/60)} س ${left%60} د`:`${left} د`}}
+function demoDistrict(h){const p=DM[PER.p1.d];if(p&&p.h===h)return p;return D.filter(d=>d.h===h).sort((a,b)=>RK[0][b.id].total-RK[0][a.id].total)[0]}
 function signals(h){
   let ans=0,worse=0,sev=0,mine=0;
-  D.filter(d=>d.h===h).forEach(d=>{const sd=seeded(d),u=userRep(d.id),lc=liveCheck(d.id);ans+=replied(d)+lc.n;worse+=sd+u.w+lc.w;sev+=R(sd*0.15)+u.s+lc.s;mine+=u.w+lc.w});
-  const rate=ans?worse/ans:0;return{ans,worse,sev,mine,rate,boost:clamp((rate-0.05)*2,0,0.15)};
+  D.filter(d=>d.h===h).forEach(d=>{const sd=seeded(d),u=userRep(d.id),lc=liveCheck(d.id),sm=simRep(d.id);ans+=replied(d)+lc.n+sm.n;worse+=sd+u.w+lc.w+sm.w;sev+=R(sd*0.15)+u.s+lc.s+sm.s;mine+=u.w+lc.w});
+  const rate=ans?worse/ans:0,cl=clusters(h);return{ans,worse,sev,mine,rate,cl:cl.length,clName:cl.length?cl[0].d.ar:'',boost:clamp((rate-0.05)*2+0.04*cl.length,0,0.15)};
 }
 function forecast(h){
   const ds=D.filter(d=>d.h===h),P=ds.reduce((s,d)=>s+d.pts,0),sg=signals(h);
